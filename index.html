@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PrepPilot — NEET & JEE Study Tracker</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+:root{--ink:#172033;--muted:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box} body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f5f7fb;color:var(--ink)}
+.panel{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 5px 20px #0f172a08}
+.btn{border-radius:11px;padding:10px 15px;font-weight:650;font-size:13px;transition:.15s}.primary{background:#4f46e5;color:white}.primary:hover{background:#4338ca}.soft{background:#eef2ff;color:#4338ca}.plain{background:#f1f5f9;color:#334155}.danger{background:#fff1f2;color:#be123c}
+.field{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;background:white;font-size:13px;outline:none}.field:focus{border-color:#6366f1;box-shadow:0 0 0 3px #6366f11a}
+.tag{display:inline-flex;border-radius:999px;padding:4px 8px;font-size:10px;font-weight:750;white-space:nowrap}.high-tough{background:#fee2e2;color:#b91c1c}.high-mod{background:#fef3c7;color:#92400e}.medium{background:#dbeafe;color:#1d4ed8}.easy{background:#dcfce7;color:#166534}.low{background:#f1f5f9;color:#475569}
+.task{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:12px}.task:last-child{border:0}.task input{accent-color:#4f46e5;margin-top:2px}
+.progress{height:9px;background:#e2e8f0;border-radius:20px;overflow:hidden}.progress>span{display:block;height:100%;background:linear-gradient(90deg,#6366f1,#06b6d4);border-radius:20px}
+.day-card{border:1px solid #e2e8f0;border-radius:13px;padding:13px;background:#fff}.day-card.done{border-color:#a7f3d0;background:#f0fdf4}
+table{border-collapse:collapse;width:100%;font-size:12px}th{text-align:left;background:#f8fafc;color:#475569;font-size:10px;text-transform:uppercase;letter-spacing:.07em}td,th{padding:11px;border-bottom:1px solid #e2e8f0;vertical-align:top}
+@media print{
+ @page{size:A4;margin:12mm} body{background:white!important;color:#111827!important;font-size:10pt}
+ .no-print,header,.controls,.sidebar,.actionbar,.form-panel,.toast{display:none!important}
+ main{display:block!important;max-width:none!important;padding:0!important}.panel{box-shadow:none!important;border:0!important;border-radius:0!important}
+ #printHeading{display:block!important} #planTable{display:table!important} #calendar{display:none!important}
+ .print-check{display:inline-block!important;width:13px;height:13px;border:1px solid #111;margin-right:6px;vertical-align:middle}
+ .progress{border:1px solid #999;background:white}.progress>span{background:#bbb!important}
+ tr, .day-card{break-inside:avoid}.tag{border:1px solid #999;background:white!important;color:#111!important}
+}
+#printHeading{display:none}
+</style></head>
+<body>
+<header class="bg-white border-b border-slate-200 sticky top-0 z-20 no-print"><div class="max-w-7xl mx-auto px-5 py-3 flex items-center justify-between">
+<div class="flex items-center gap-3"><div class="w-9 h-9 rounded-xl bg-indigo-600 text-white grid place-items-center font-black">P</div><div><div class="font-extrabold tracking-tight">PrepPilot</div><div class="text-[10px] text-slate-500">NEET & JEE study command center</div></div></div>
+<div class="flex gap-2"><button class="btn plain" onclick="loadDemo()">↻ Demo schedule</button><button class="btn primary" onclick="window.print()">Print / Save as PDF ↗</button></div></div></header>
+<main class="max-w-7xl mx-auto p-5 lg:p-7">
+<div id="printHeading" class="mb-4"><h1 class="text-2xl font-bold">My NEET / JEE Study Checklist</h1><p id="printMeta" class="text-sm mt-1"></p></div>
+<div class="mb-6 no-print"><p class="text-xs font-bold uppercase tracking-widest text-indigo-600">Your preparation, organized</p><h1 class="text-3xl md:text-4xl font-black tracking-tight mt-1">Study smarter. <span class="text-indigo-600">Stay consistent.</span></h1><p class="text-slate-500 text-sm mt-2">Turn your coaching schedule into a realistic revision plan, track daily work and print a wall-ready checklist.</p></div>
+<section class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5" id="stats">
+<div class="panel p-4"><div class="text-xs text-slate-500">Syllabus covered</div><div class="text-2xl font-black mt-1" id="syllabusPct">0%</div><div class="progress mt-3"><span id="syllabusBar" style="width:0%"></span></div></div>
+<div class="panel p-4"><div class="text-xs text-slate-500">Tasks completed</div><div class="text-2xl font-black mt-1" id="taskCount">0 / 0</div><div class="text-xs text-slate-400 mt-2">Revision + practice + tests</div></div>
+<div class="panel p-4"><div class="text-xs text-slate-500">Mock tests completed</div><div class="text-2xl font-black mt-1" id="mockCount">0</div><div class="text-xs text-slate-400 mt-2">Test tasks checked off</div></div>
+<div class="panel p-4"><div class="text-xs text-slate-500">High-yield chapters mastered</div><div class="text-2xl font-black mt-1" id="masterCount">0</div><div class="text-xs text-slate-400 mt-2">All planned tasks completed</div></div>
+</section>
+<div class="grid lg:grid-cols-[350px,1fr] gap-5">
+<aside class="space-y-4 sidebar no-print">
+<section class="panel p-5 form-panel"><div class="font-bold mb-1">01 · Build your plan</div><p class="text-xs text-slate-500 mb-4">Paste your test-series schedule. Include test names, dates and chapters.</p>
+<label class="text-xs font-semibold">Coaching schedule / syllabus</label><textarea id="scheduleInput" class="field mt-1" rows="8" placeholder="Test 1 - 15 Jan 2027&#10;Physics: Units and Measurements, Motion in a Straight Line&#10;Chemistry: Mole Concept, Atomic Structure&#10;Biology: Cell, Biomolecules"></textarea>
+<div class="mt-3"><label class="text-xs font-semibold">Or upload a .txt file</label><input id="fileInput" type="file" accept=".txt,.csv" class="field mt-1"></div>
+<div class="grid grid-cols-2 gap-3 mt-3"><div><label class="text-xs font-semibold">Target date</label><input id="targetDate" type="date" class="field mt-1"></div><div><label class="text-xs font-semibold">Hours / day</label><input id="hours" type="number" min="1" max="16" value="6" class="field mt-1"></div></div>
+<div class="mt-3"><label class="text-xs font-semibold">Priority order</label><select id="priority" class="field mt-1"><option value="balanced">Balanced subjects</option><option value="12">Class 12 before Class 11</option><option value="11">Class 11 before Class 12</option><option value="PCB">Physics · Chemistry · Biology</option><option value="PCM">Physics · Chemistry · Maths</option></select></div>
+<div class="mt-3"><label class="text-xs font-semibold">Recovery / backlog buffer days</label><input id="buffer" type="number" min="0" max="30" value="2" class="field mt-1"></div>
+<button class="btn primary w-full mt-4" onclick="generatePlan()">✦ Generate Smart Study Plan</button>
+<div class="text-[10px] text-slate-400 mt-2">Your plan is generated locally in this browser. Trend labels are guidance, not official NTA predictions.</div></section>
+<section class="panel p-5 no-print"><div class="font-bold mb-2">02 · Chapter intelligence</div><div class="text-xs text-slate-500 mb-3">Adjust difficulty based on your own confidence.</div><div id="chapterEditor" class="space-y-2 text-xs"><p class="text-slate-400">Generate a plan to edit chapter tags.</p></div></section>
+<section class="panel p-5 no-print"><div class="font-bold mb-2">Legend</div><div class="flex flex-wrap gap-2"><span class="tag high-tough">High · Tough</span><span class="tag high-mod">High · Moderate</span><span class="tag medium">Medium</span><span class="tag easy">Scoring / Easy</span><span class="tag low">Low</span></div></section>
+</aside>
+<div class="min-w-0 space-y-4">
+<section class="panel p-5 actionbar no-print"><div class="flex flex-wrap justify-between gap-3 items-center"><div><div class="font-bold">Your study timeline</div><div class="text-xs text-slate-500" id="planSummary">Load the demo schedule or paste your own to begin.</div></div><div class="flex gap-2"><button class="btn soft" onclick="setView('calendar')">Calendar view</button><button class="btn plain" onclick="setView('table')">Checklist view</button><button class="btn danger" onclick="clearPlan()">Reset</button></div></div></section>
+<section id="emptyState" class="panel p-10 text-center"><div class="text-4xl mb-3">📚</div><h2 class="font-bold text-lg">Your plan starts here</h2><p class="text-sm text-slate-500 mt-2">Try the demo schedule for an instant preview, or paste your coaching test series.</p><button class="btn primary mt-4" onclick="loadDemo()">Load demo schedule</button></section>
+<div id="calendar" class="grid md:grid-cols-2 xl:grid-cols-2 gap-3"></div>
+<div id="tableWrap" class="panel overflow-hidden hidden"><div class="overflow-x-auto"><table id="planTable"><thead><tr><th style="width:13%">Date</th><th style="width:19%">Focus</th><th>Daily checklist</th><th style="width:16%">Status</th></tr></thead><tbody id="tableBody"></tbody></table></div></div>
+</div></div></main>
+<div id="toast" class="toast fixed bottom-5 right-5 bg-slate-900 text-white text-xs px-4 py-3 rounded-xl shadow-lg hidden no-print"></div>
+<script>
+const $=id=>document.getElementById(id); let plan=[],chapters=[],view='calendar';
+const knowledge={
+'physics':{'Units and Measurements':['Medium','Moderate'],'Motion in a Straight Line':['High','Conceptual'],'Laws of Motion':['High','Tough'],'Work Energy and Power':['High','Moderate'],'Rotational Motion':['High','Tough'],'Thermodynamics':['High','Moderate'],'Electrostatics':['High','Tough'],'Current Electricity':['High','Moderate'],'Optics':['High','Moderate'],'Modern Physics':['High','Scoring / Easy'],'Semiconductors':['Medium','Scoring / Easy'],'Magnetism':['Medium','Tough']},
+'chemistry':{'Mole Concept':['High','Moderate'],'Atomic Structure':['Medium','Moderate'],'Chemical Bonding':['High','Tough'],'Thermodynamics':['High','Conceptual'],'Equilibrium':['High','Tough'],'Redox Reactions':['Medium','Moderate'],'Electrochemistry':['High','Moderate'],'Chemical Kinetics':['High','Scoring / Easy'],'Coordination Compounds':['High','Moderate'],'Organic Chemistry':['High','Tough'],'Biomolecules':['Medium','Scoring / Easy'],'Periodic Table':['Medium','Scoring / Easy']},
+'biology':{'Cell':['High','Moderate'],'Biomolecules':['Medium','Moderate'],'Human Physiology':['High','Tough'],'Plant Physiology':['High','Moderate'],'Genetics':['High','Tough'],'Evolution':['Medium','Moderate'],'Ecology':['High','Scoring / Easy'],'Reproduction':['High','Moderate'],'Biotechnology':['High','Scoring / Easy'],'Biological Classification':['Medium','Scoring / Easy']},
+'maths':{'Quadratic Equations':['Medium','Moderate'],'Matrices and Determinants':['High','Scoring / Easy'],'Limits and Continuity':['High','Tough'],'Differentiation':['High','Tough'],'Integration':['High','Tough'],'Vectors':['High','Moderate'],'3D Geometry':['High','Scoring / Easy'],'Probability':['High','Moderate'],'Complex Numbers':['Medium','Tough'],'Sequence and Series':['Medium','Moderate']}
+};
+function norm(s){return s.toLowerCase().replace(/class\s*\d+/g,'').trim()}
+function inferSubject(line){let x=line.toLowerCase();if(x.includes('physics'))return'Physics';if(x.includes('chem'))return'Chemistry';if(x.includes('bio'))return'Biology';if(x.includes('math')||x.includes('maths'))return'Maths';return''}
+function classify(name,subject){let bank=knowledge[(subject||'').toLowerCase()]||{};let hit=Object.keys(bank).find(k=>norm(name).includes(norm(k))||norm(k).includes(norm(name)));if(hit)return {weight:bank[hit][0],difficulty:bank[hit][1]};let n=name.toLowerCase();let hard=/rotation|integration|genetic|equilibrium|electrostatics|organic|physiology|calculus|mechanics/.test(n);return {weight:/current|modern|ecology|biotechnology|matrix|determinant|kinetic/.test(n)?'High':'Medium',difficulty:hard?'Tough':'Moderate'}}
+function parseSchedule(raw){let out=[],subject='';let lines=raw.split(/\n|,/).map(x=>x.trim()).filter(Boolean);for(let line of lines){let s=inferSubject(line);if(s){subject=s;let rest=line.replace(/^(physics|chemistry|biology|maths?)\s*[:\-]?\s*/i,'');if(rest&&rest.length>2)rest.split(/[,;|]/).map(x=>x.trim()).filter(Boolean).forEach(n=>out.push({name:n.replace(/^[-•]\s*/,''),subject:s}));continue}
+let clean=line.replace(/^(test\s*\d*|mock\s*\d*|syllabus)\s*[:\-]?\s*/i,'').replace(/^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}\s*/,'').trim();
+if(/^(test|mock|date|neet|jee)/i.test(clean)||clean.length<3)continue;
+if(subject){clean.split(/[,;|]/).map(x=>x.trim()).filter(Boolean).forEach(n=>out.push({name:n,subject}))}
+else {let m=clean.match(/^(Physics|Chemistry|Biology|Maths?)\s*[:\-]\s*(.*)$/i);if(m){subject=inferSubject(m[1]);m[2].split(/[,;|]/).forEach(n=>{if(n.trim())out.push({name:n.trim(),subject})})}}
+}
+let unique=[];out.forEach(c=>{if(!unique.some(x=>norm(x.name)===norm(c.name)&&x.subject===c.subject))unique.push(c)});return unique}
+function dateISO(d){return d.toISOString().slice(0,10)}
+function addDays(d,n){let x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return dateISO(x)}
+function generatePlan(){let raw=$('scheduleInput').value;if(!raw.trim()){toast('Paste a schedule first, or use the demo button.');return}
+chapters=parseSchedule(raw);if(!chapters.length){toast('Could not identify chapters. Add subject headings like Physics: Motion, Laws of Motion.');return}
+chapters=chapters.map(c=>({...c,...classify(c.name,c.subject),override:false,done:false}));
+let target=$('targetDate').value||addDays(dateISO(new Date()),30),start=dateISO(new Date()),days=Math.max(1,Math.ceil((new Date(target+'T12:00:00')-new Date(start+'T12:00:00'))/86400000)+1);
+let buffer=Math.min(30,Math.max(0,Number($('buffer').value)||0)),hours=Math.min(16,Math.max(1,Number($('hours').value)||6));
+let order=$('priority').value;let priority=order==='12'?['Biology','Chemistry','Physics','Maths']:order==='11'?['Physics','Chemistry','Biology','Maths']:order==='PCB'?['Physics','Chemistry','Biology','Maths']:order==='PCM'?['Physics','Chemistry','Maths','Biology']:['Physics','Chemistry','Biology','Maths'];
+let sorted=[...chapters].sort((a,b)=>{let score=c=>(c.weight==='High'?3:c.weight==='Medium'?2:1)+(c.difficulty==='Tough'||c.difficulty==='Conceptual'?2:0)+(3-priority.indexOf(c.subject))*.15;return score(b)-score(a)});
+let usable=Math.max(1,days-buffer),slots=Math.max(1,Math.ceil(sorted.length*1.7/usable)),tasks=[];
+for(let i=0;i<usable;i++){let day=addDays(start,i),batch=[];for(let j=0;j<slots;j++){let idx=i*slots+j;if(idx<sorted.length){let c=sorted[idx];batch.push({chapter:c.name,subject:c.subject,type:'Revision',text:`Revise ${c.name}`});batch.push({chapter:c.name,subject:c.subject,type:'PYQs',text:`Solve ${c.name} PYQs`});if(c.difficulty==='Tough'||c.weight==='High')batch.push({chapter:c.name,subject:c.subject,type:'Practice',text:`Concept practice: ${c.name}`})}}
+if(i>0&&i%7===6)batch.push({chapter:'Mixed syllabus',subject:'All',type:'Mock Test',text:'Timed NEET / JEE mock test'},{chapter:'Mixed syllabus',subject:'All',type:'Analysis',text:'Analyze errors and update weak topics'});
+if(!batch.length)batch.push({chapter:'Backlog',subject:'All',type:'Buffer',text:'Backlog clearance and spaced revision'});
+tasks.push({date:day,tasks:batch.slice(0,Math.max(2,Math.floor(hours*1.5)))})}
+for(let i=0;i<buffer;i++){let day=addDays(start,usable+i);tasks.push({date:day,tasks:[{chapter:'Backlog',subject:'All',type:'Buffer',text:'Recovery buffer: clear pending tasks and revise weak areas'}]})}
+plan=tasks;render();toast(`Created a ${plan.length}-day plan with ${chapters.length} chapters.`);save()}
+function loadDemo(){ $('scheduleInput').value=`Test 1 - 20 Jan 2027
+Physics: Units and Measurements, Motion in a Straight Line, Laws of Motion, Work Energy and Power
+Chemistry: Mole Concept, Atomic Structure, Chemical Bonding, Thermodynamics
+Biology: Cell, Biomolecules, Human Physiology, Genetics, Ecology
+Maths: Quadratic Equations, Matrices and Determinants, Limits and Continuity, Vectors`;
+$('targetDate').value=addDays(dateISO(new Date()),21);$('hours').value=6;$('buffer').value=2;generatePlan()}
+function tagClass(c){if(c.weight==='High'&&(c.difficulty==='Tough'||c.difficulty==='Conceptual'))return'high-tough';if(c.weight==='High')return'high-mod';if(c.difficulty==='Scoring / Easy')return'easy';if(c.weight==='Low')return'low';return'medium'}
+function renderEditors(){$('chapterEditor').innerHTML=chapters.map((c,i)=>`<div class="border-b border-slate-100 pb-2"><div class="font-semibold">${esc(c.name)} <span class="text-slate-400 font-normal">· ${c.subject}</span></div><div class="flex gap-2 mt-1"><span class="tag ${tagClass(c)}">${c.weight} · ${c.difficulty}</span><select class="field py-1 px-2 w-auto ml-auto" onchange="overrideDifficulty(${i},this.value)"><option ${c.difficulty==='Tough'?'selected':''}>Tough</option><option ${c.difficulty==='Conceptual'?'selected':''}>Conceptual</option><option ${c.difficulty==='Moderate'?'selected':''}>Moderate</option><option ${c.difficulty==='Scoring / Easy'?'selected':''}>Scoring / Easy</option></select></div></div>`).join('')}
+function overrideDifficulty(i,v){chapters[i].difficulty=v;chapters[i].override=true;renderEditors();save()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function taskHTML(t,di,ti){let key=`${di}-${ti}`;return `<label class="task"><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask(${di},${ti},this.checked)"><span class="${t.done?'line-through text-slate-400':''}">${esc(t.text)} <span class="text-[10px] text-slate-400">· ${esc(t.type)}</span></span></label>`}
+function render(){let has=plan.length>0;$('emptyState').classList.toggle('hidden',has);$('calendar').classList.toggle('hidden',!has||view!=='calendar');$('tableWrap').classList.toggle('hidden',!has||view!=='table');$('planSummary').textContent=has?`${chapters.length} chapters · ${plan.length} planned days · ${$('hours').value} study hours/day`:'Load the demo schedule or paste your own to begin.';
+$('calendar').innerHTML=plan.map((d,i)=>{let done=d.tasks.filter(t=>t.done).length;return `<article class="day-card ${done===d.tasks.length?'done':''}"><div class="flex justify-between items-center mb-2"><div><div class="font-bold text-sm">${new Date(d.date+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}</div><div class="text-[10px] text-slate-400">Day ${i+1}</div></div><span class="text-[10px] font-bold text-slate-500">${done}/${d.tasks.length} done</span></div>${d.tasks.map((t,j)=>taskHTML(t,i,j)).join('')}</article>`}).join('');
+$('tableBody').innerHTML=plan.map((d,i)=>`<tr><td><b>${new Date(d.date+'T12:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short'})}</b></td><td>${[...new Set(d.tasks.map(t=>t.subject))].join(', ')}</td><td>${d.tasks.map((t,j)=>`<div class="mb-2"><span class="print-check"></span><label class="no-print"><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask(${i},${j},this.checked)"> </label>${esc(t.text)}</div>`).join('')}</td><td>${d.tasks.every(t=>t.done)?'Completed':'In progress'}</td></tr>`).join('');
+renderEditors();updateStats();$('printMeta').textContent=`Target: ${$('targetDate').value||'Not set'} · Daily limit: ${$('hours').value} hours · Generated ${new Date().toLocaleDateString('en-IN')}`}
+function toggleTask(i,j,v){plan[i].tasks[j].done=v;let c=chapters.find(c=>c.name===plan[i].tasks[j].chapter);if(c)c.done=plan.flatMap(d=>d.tasks).filter(t=>t.chapter===c.name).every(t=>t.done);render();save()}
+function updateStats(){let all=plan.flatMap(d=>d.tasks),done=all.filter(t=>t.done).length,mocks=all.filter(t=>t.type==='Mock Test'&&t.done).length;let pct=all.length?Math.round(done/all.length*100):0;let mastered=chapters.filter(c=>c.weight==='High'&&plan.flatMap(d=>d.tasks).filter(t=>t.chapter===c.name).length&&plan.flatMap(d=>d.tasks).filter(t=>t.chapter===c.name).every(t=>t.done)).length;$('syllabusPct').textContent=pct+'%';$('syllabusBar').style.width=pct+'%';$('taskCount').textContent=`${done} / ${all.length}`;$('mockCount').textContent=mocks;$('masterCount').textContent=mastered}
+function setView(v){view=v;render()}
+function toast(s){$('toast').textContent=s;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),2600)}
+function save(){localStorage.setItem('preppilot-data',JSON.stringify({plan,chapters,inputs:{schedule:$('scheduleInput').value,target:$('targetDate').value,hours:$('hours').value,priority:$('priority').value,buffer:$('buffer').value}}))}
+function restore(){try{let x=JSON.parse(localStorage.getItem('preppilot-data'));if(x){plan=x.plan||[];chapters=x.chapters||[];let a=x.inputs||{};$('scheduleInput').value=a.schedule||'';$('targetDate').value=a.target||'';$('hours').value=a.hours||6;$('priority').value=a.priority||'balanced';$('buffer').value=a.buffer||2;render()}}catch(e){}}
+function clearPlan(){if(!confirm('Clear your current plan and saved progress?'))return;plan=[];chapters=[];localStorage.removeItem('preppilot-data');render()}
+$('fileInput').addEventListener('change',e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{$('scheduleInput').value=r.result;toast('Schedule file loaded. Review it, then generate your plan.')};r.readAsText(f)});
+['targetDate','hours','priority','buffer','scheduleInput'].forEach(id=>$(id).addEventListener('change',save));
+restore();
+</script></body></html>
